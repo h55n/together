@@ -208,3 +208,206 @@ h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 500
 .activity-travel-hint { position: absolute; bottom: 1.5rem; left: 1.5rem; z-index: 35; max-width: min(380px, calc(100vw - 3rem)); padding: .8rem 1rem; border: 1px solid rgba(55,49,42,.18); border-radius: 14px; background: rgba(246,241,231,.94); color: #30362f; box-shadow: 0 8px 26px rgba(22,27,24,.18); }
 .activity-travel-hint p { margin: 0 0 .6rem; line-height: 1.45; font-size: .86rem; }
 .activity-travel-hint button { margin-right: .5rem; margin-top: .25rem; }
+
+/* Coastal game HUD and shared panel finish. Keep the world visible beneath the paper surfaces. */
+.game-shell {
+  --game-ink: #34483e;
+  --game-paper: rgba(245, 241, 226, .97);
+  --game-edge: rgba(91, 94, 72, .2);
+}
+
+.location-chip,
+.connection-pill,
+.quick-keys span,
+.voice-controls,
+.interaction-prompt {
+  border: 1px solid rgba(246, 240, 223, .2);
+  box-shadow: 0 8px 24px rgba(22, 32, 28, .2), inset 0 1px rgba(255, 255, 255, .08);
+}
+
+.location-chip {
+  padding: 9px 14px;
+  background: rgba(41, 57, 49, .72);
+  color: #f6f0df;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .055em;
+  backdrop-filter: blur(12px) saturate(1.12);
+}
+
+.connection-pill {
+  top: 16px;
+  right: 16px;
+  padding: 7px 11px;
+  background: rgba(41, 57, 49, .75);
+  color: #f6f0df;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.connection-pill.connected { background: rgba(54, 82, 65, .8); }
+.connection-pill.reconnecting { background: rgba(111, 80, 48, .86); }
+
+.interaction-prompt {
+  bottom: 13%;
+  padding: 11px 17px;
+  border-color: rgba(245, 237, 214, .32);
+  background: rgba(38, 53, 47, .82);
+  color: #fff8e8;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 12px 34px rgba(15, 25, 21, .28), inset 0 1px rgba(255, 255, 255, .1);
+  backdrop-filter: blur(14px) saturate(1.12);
+}
+
+.quick-keys {
+  right: 16px;
+  left: 16px;
+  bottom: 14px;
+  gap: 7px;
+}
+.quick-keys span {
+  padding: 7px 10px;
+  border-color: rgba(246, 240, 223, .14);
+  background: rgba(38, 52, 46, .63);
+  color: rgba(255, 249, 233, .88);
+  font-size: 10px;
+  line-height: 1.2;
+  backdrop-filter: blur(10px) saturate(1.08);
+}
+
+.voice-controls {
+  top: 52px;
+  right: 16px;
+  gap: 7px;
+  padding: 7px;
+  border-color: rgba(246, 240, 223, .17);
+  background: rgba(38, 52, 46, .72);
+  backdrop-filter: blur(12px) saturate(1.12);
+}
+.voice-controls span { color: rgba(255, 249, 233, .86); }
+.voice-controls button,
+.weather-debug button {
+  min-height: 34px;
+  border-color: rgba(246, 240, 223, .24);
+  background: rgba(245, 241, 226, .1);
+  color: #fff8e8;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.voice-controls button:hover,
+.weather-debug button:hover {
+  border-color: rgba(246, 240, 223, .44);
+  background: rgba(245, 241, 226, .2);
+}
+
+.first-session-guide,
+.activity-panel,
+.life-panel,
+.venue-panel,
+.decorate-panel,
+.auto-panel,
+.home-growth-panel,
+.activity-travel-hint,
+.settings-panel {
+  border: 1px solid var(--game-edge, rgba(91, 94, 72, .2));
+  color: var(--game-ink, #34483e);
+  box-shadow: 0 20px 56px rgba(24, 34, 29, .25), inset 0 1px rgba(255, 255, 255, .48);
+  background-image: linear-gradient(145deg, rgba(255, 253, 244, .24), transparent 42%);
+}
+
+.first-session-guide {
+  border-radius: 17px;
+  background-color: rgba(246, 242, 226, .97);
+  backdrop-filter: blur(12px);
+}
+.guide-heading { color: #64776a; }
+.guide-progress .complete { background: #637f69; }
+.first-session-guide h2 { color: #394b40; }
+.first-session-guide p { color: #5f7064; }
+.guide-map { color: #486b57; }
+.guide-replay {
+  border-color: rgba(255, 255, 255, .2);
+  background: rgba(43, 66, 56, .82);
+  box-shadow: 0 6px 20px rgba(20, 32, 27, .18);
+}
+
+.activity-panel {
+  border-color: #d8d8c5;
+  border-radius: 20px;
+  background-color: var(--game-paper);
+  box-shadow: 0 20px 56px rgba(24, 34, 29, .28), inset 0 1px rgba(255, 255, 255, .62);
+  backdrop-filter: blur(16px) saturate(1.08);
+  scrollbar-color: #a8b19d transparent;
+  scrollbar-width: thin;
+}
+.activity-panel > .panel-header { background: #f5f1e1; }
+.panel-header h2,
+.activity-panel h2 { color: #35483d; }
+.panel-copy { color: #5e685f; }
+.activity-panel .panel-close,
+.panel-close {
+  border: 1px solid rgba(73, 91, 76, .2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .48);
+  color: #42564a;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.activity-panel .panel-close:hover,
+.panel-close:hover {
+  border-color: rgba(73, 91, 76, .36);
+  background: rgba(255, 255, 255, .82);
+}
+
+.life-panel,
+.venue-panel,
+.decorate-panel,
+.auto-panel,
+.home-growth-panel,
+.settings-panel {
+  border-color: rgba(91, 94, 72, .2);
+  background-color: rgba(245, 241, 226, .97);
+  backdrop-filter: blur(16px) saturate(1.06);
+  scrollbar-color: #a8b19d transparent;
+  scrollbar-width: thin;
+}
+.life-panel h2,
+.settings-panel h2,
+.city-map-panel h2 { color: #35483d; }
+.life-block span,
+.life-row span,
+.life-paper span { color: #737c70; }
+.life-hint { color: #68756a; }
+.settings-note { color: #68756a; }
+.activity-travel-hint {
+  background-color: rgba(246, 242, 226, .97);
+  backdrop-filter: blur(12px);
+}
+.memory-toast {
+  border: 1px solid rgba(246, 240, 223, .7);
+  background: rgba(246, 242, 226, .97);
+  color: #3e5346;
+  box-shadow: 0 14px 36px rgba(18, 29, 24, .23);
+  backdrop-filter: blur(10px);
+}
+
+.game-shell :is(button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid #66836d;
+  outline-offset: 3px;
+}
+.game-shell button:disabled { cursor: not-allowed; }
+
+@media (max-width: 650px) {
+  .location-chip { left: 12px; top: 12px; max-width: calc(100vw - 150px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .connection-pill { top: 12px; right: 12px; }
+  .quick-keys { right: 10px; left: 10px; bottom: 10px; gap: 5px; }
+  .quick-keys span { padding: 6px 8px; font-size: 9px; }
+  .interaction-prompt { max-width: calc(100vw - 32px); text-align: center; }
+  .voice-controls { top: 52px; right: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-controls button,
+  .weather-debug button,
+  .panel-close,
+  .activity-panel .panel-close { transition: none; }
+}

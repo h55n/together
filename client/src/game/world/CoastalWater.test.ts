@@ -85,3 +85,18 @@ it('preserves wave height and lighting normals across the full surface and chang
   }
   water.dispose();
 });
+
+
+it('paints varied sea strokes into the existing surface geometry', () => {
+  const water = new CoastalWater(new THREE.Scene(), { get: () => new THREE.MeshStandardMaterial() } as never);
+  try {
+    const colors = water.mesh.geometry.getAttribute('color');
+    expect(colors.count).toBe(water.mesh.geometry.getAttribute('position').count);
+    const samples = new Set<string>();
+    for (let i = 0; i < 121; i++) {
+      samples.add([colors.getX(i), colors.getY(i), colors.getZ(i)].map(value => value.toFixed(3)).join(','));
+    }
+    expect(samples.size).toBeGreaterThan(20);
+    expect(Array.from(colors.array).every(value => Number.isFinite(value) && value >= 0 && value <= 1)).toBe(true);
+  } finally { water.dispose(); }
+});

@@ -16,13 +16,19 @@ export class CoastalWater {
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.getAttribute('position');
     const colors = new Float32Array(positions.count * 3);
-    const shallow = new THREE.Color(0x8fbdb5), deep = new THREE.Color(0x356f8b), tint = new THREE.Color();
+    const shallow = new THREE.Color(0x8fbdb5), deep = new THREE.Color(0x356f8b), glintColor = new THREE.Color(0xb9d5c4), tint = new THREE.Color();
     for (let i = 0; i < positions.count; i += 1) {
       const x = positions.getX(i);
       const shoreFraction = (positions.getZ(i) + 450) / 900;
       positions.setZ(i, -1250 + shoreFraction * (shorelineZAt(x) + 1250));
       const depth = shorelineZAt(x) - positions.getZ(i);
       tint.copy(shallow).lerp(deep, 1 - Math.exp(-depth / 150));
+      // Broad, broken strokes give the sea a painted surface without another mesh.
+      const stroke = Math.sin(x * 0.027 + positions.getZ(i) * 0.045)
+        * Math.sin(x * 0.011 - positions.getZ(i) * 0.018);
+      const glint = Math.max(0, stroke) * 0.18;
+      tint.lerp(glintColor, glint);
+      tint.multiplyScalar(1 - Math.max(0, -stroke) * 0.09);
       colors.set([tint.r, tint.g, tint.b], i * 3);
     }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

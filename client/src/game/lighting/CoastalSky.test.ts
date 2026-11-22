@@ -96,3 +96,21 @@ describe('painted coastal cloud composition', () => {
     for (const released of releases) expect(released).toHaveBeenCalledOnce();
   });
 });
+
+
+it('softens the horizon with weather-sensitive vertex color haze', () => {
+  const sky = new CoastalSky(new THREE.Scene());
+  try {
+    const dome = sky.root.children[0] as THREE.Mesh;
+    const positions = dome.geometry.getAttribute('position'), colors = dome.geometry.getAttribute('color');
+    const horizon = Array.from({ length: positions.count }, (_, i) => i)
+      .find(i => Math.abs(positions.getY(i)) < 0.001)!;
+    sky.update(600, new THREE.Vector3(), 0);
+    const dry = new THREE.Color(colors.getX(horizon), colors.getY(horizon), colors.getZ(horizon));
+    sky.update(600, new THREE.Vector3(), 1);
+    const wet = new THREE.Color(colors.getX(horizon), colors.getY(horizon), colors.getZ(horizon));
+    expect(dry.equals(wet)).toBe(false);
+    expect([dry.r, dry.g, dry.b, wet.r, wet.g, wet.b].every(Number.isFinite)).toBe(true);
+    expect((dome.material as THREE.MeshBasicMaterial).vertexColors).toBe(true);
+  } finally { sky.dispose(); }
+});

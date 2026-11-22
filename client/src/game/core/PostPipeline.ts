@@ -16,7 +16,7 @@ export const PAINTERLY_GRADE_SHADER = {
     highlightTint: { value: new THREE.Color(0xffd9a8) },
     splitStrength: { value: 0.09 },
     vignette: { value: 0.22 },
-    canvas: { value: 0.045 },
+    canvas: { value: 0.012 },
     resolution: { value: new THREE.Vector2(1280, 720) },
   },
   vertexShader: /* glsl */`

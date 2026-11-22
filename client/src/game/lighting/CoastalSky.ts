@@ -25,6 +25,7 @@ export class CoastalSky {
   private readonly top = new THREE.Color();
   private readonly horizon = new THREE.Color();
   private readonly tint = new THREE.Color();
+  private readonly haze = new THREE.Color();
   private previousKey = '';
 
   constructor(scene: THREE.Scene) {
@@ -106,9 +107,13 @@ export class CoastalSky {
     this.tint.set(0x778e98);
     this.top.lerp(this.tint, wet * 0.8);
     this.horizon.lerp(this.tint, wet * 0.6);
+    this.haze.copy(this.horizon).lerp(this.tint.set(0xe8e8df), 0.18 * (1 - wet));
     const positions = this.dome.geometry.getAttribute('position'), colors = this.dome.geometry.getAttribute('color');
     for (let i = 0; i < positions.count; i += 1) {
-      this.tint.copy(this.horizon).lerp(this.top, Math.pow(Math.max(0, positions.getY(i) / 580), 0.38));
+      const height = Math.max(0, positions.getY(i) / 580);
+      this.tint.copy(this.horizon).lerp(this.top, Math.pow(height, 0.38));
+      // A thin atmospheric veil softens the meeting of sea and sky.
+      this.tint.lerp(this.haze, (1 - THREE.MathUtils.smoothstep(height, 0, 0.16)) * 0.55);
       colors.setXYZ(i, this.tint.r, this.tint.g, this.tint.b);
     }
     colors.needsUpdate = true;

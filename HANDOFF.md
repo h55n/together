@@ -1,5 +1,14 @@
 ﻿# Together V1 — Amaya Bay Handoff
 
+## November 22, 2026 graphics pass
+
+- Continued from `16e5e17` with the rigged Blender characters and café drink flow. Café Roshan and nearby shops gained striped valances, timber window details, curtains and planted troughs. Homes gained woven rug borders, a tabletop bowl and framed wall art. Existing practical lights, colliders and interaction anchors were preserved.
+- Added pigment variation to ground and wall tiles, coastal haze and painted color variation in the sea. Reduced the WebGL2 canvas grain after the first browser capture showed it obscuring surface detail.
+- Refined the HUD, map and game panels with warmer paper surfaces, clearer focus indicators and tighter mobile spacing.
+
+
+- The full local project gate passed, including 71 server and 350 client Vitest checks. Chromium WebGL2 art review passed and saved nine frames under `.art-review/graphics-2026-11-22/`. Real-device WebGPU review and authored environment models remain open.
+
 ## Live handoff — October 23, 2026
 ### Café drinks became real money, real food and a carried cup
 

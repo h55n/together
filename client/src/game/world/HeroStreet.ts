@@ -138,6 +138,20 @@ function createCafeRoshan(group: THREE.Group, materials: MaterialLibrary, x: num
   meshBox(facade, [1.25, 0.18, 5.4], [5.12, 3.12, 0], materials.get('terracottaPlaster'));
   // Candy-striped café awning bands, a classic painted-street accent.
   for (let stripe = 0; stripe < 9; stripe += 2) meshBox(facade, [1.27, 0.02, 0.6], [5.12, 3.22, -2.4 + stripe * 0.6], materials.get('creamPlaster'), false);
+  // A painted valance and timber framing make the entrance legible from the pavement.
+  for (let stripe = 0; stripe < 9; stripe += 1) {
+    meshBox(facade, [0.08, 0.26, 0.6], [5.78, 3.03, -2.4 + stripe * 0.6], materials.get(stripe % 2 === 0 ? 'creamPlaster' : 'terracottaPlaster'), false);
+  }
+  for (const zz of [-1.7, 0, 1.7]) {
+    meshBox(facade, [0.12, 2.45, 0.09], [4.9, 1.38, zz], materials.get('wood'), false);
+  }
+  meshBox(facade, [0.12, 0.1, 3.5], [4.9, 2.53, 0], materials.get('wood'), false);
+  meshBox(facade, [0.12, 0.22, 3.5], [4.91, 0.3, 0], materials.get('wood'), false);
+  // Warm curtains sit behind the glass; narrow highlights suggest painted glazing bars.
+  for (const zz of [-1.18, 1.18]) {
+    meshBox(facade, [0.08, 1.65, 0.55], [4.68, 1.48, zz], materials.get('curtainWarm'), false);
+    meshBox(facade, [0.06, 0.07, 1.35], [4.96, 1.76, zz], materials.get('creamPlaster'), false);
+  }
   meshBox(facade, [0.18, 0.84, 5.2], [5.0, 4.5, 0], materials.get('wood'));
   for (const y of [4.3, 5.65]) {
     for (const zz of [-3.8, 0, 3.8]) {
@@ -150,6 +164,12 @@ function createCafeRoshan(group: THREE.Group, materials: MaterialLibrary, x: num
   meshBox(facade, [0.16, 0.85, 4.4], [5.12, 5.4, 0], materials.get('wood'));
   for (const zz of [-4.8, 4.8]) {
     meshBox(facade, [0.9, 0.55, 1.35], [5.0, 0.34, zz], materials.get('terracottaPlaster'));
+    meshBox(facade, [0.95, 0.1, 1.42], [5.0, 0.65, zz], materials.get('creamPlaster'), false);
+    for (const offset of [-0.38, 0, 0.38]) {
+      const foliage = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 4), materials.get('foliageLight'));
+      foliage.position.set(5.0, 0.83, zz + offset);
+      facade.add(foliage);
+    }
   }
   const cafeSign = materials.createSign('CAFE ROSHAN', 4.2, 0.68);
   cafeSign.position.set(5.22, 5.4, 0); cafeSign.rotation.y = Math.PI / 2; facade.add(cafeSign);
@@ -197,6 +217,18 @@ function createShopRow(group: THREE.Group, materials: MaterialLibrary, x: number
     const zz = bay.z;
     meshBox(row, [0.18, 2.2, 4.5], [4.35, 1.25, zz], materials.get('glass'), false);
     meshBox(row, [1.15, 0.14, 5.1], [4.95, 2.55, zz], materials.get(bay.accent));
+    // Alternating canvas and a hanging edge give each bay a distinct street silhouette.
+    for (let stripe = 0; stripe < 7; stripe += 1) {
+      const stripeZ = zz - 2.18 + stripe * 0.73;
+      if (stripe % 2 === 0) meshBox(row, [1.17, 0.025, 0.73], [4.95, 2.63, stripeZ], materials.get('creamPlaster'), false);
+      meshBox(row, [0.08, 0.2, 0.73], [5.56, 2.47, stripeZ], materials.get(stripe % 2 === 0 ? 'creamPlaster' : bay.accent), false);
+    }
+    for (const offset of [-1.45, 0, 1.45]) {
+      meshBox(row, [0.1, 2.18, 0.08], [4.48, 1.27, zz + offset], materials.get('wood'), false);
+    }
+    meshBox(row, [0.1, 0.1, 4.5], [4.48, 2.3, zz], materials.get('wood'), false);
+    meshBox(row, [0.1, 0.2, 4.5], [4.48, 0.24, zz], materials.get('wood'), false);
+    meshBox(row, [0.07, 1.35, 0.65], [4.27, 1.38, zz - 1.85], materials.get('curtainWarm'), false);
     meshBox(row, [0.16, 0.75, 4.6], [4.65, 3.45, zz], materials.get('wood'));
     const lettering = materials.createSign(bay.sign, 4.3, 0.64);
     lettering.position.set(4.76, 3.45, zz);
