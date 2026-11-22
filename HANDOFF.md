@@ -1,5 +1,12 @@
 ﻿# Together V1 — Amaya Bay Handoff
 
+## November 22, 2026 character pass
+
+- The authored avatar now hides its separate face, hair, and head accessories in first person, including when models finish loading after the camera is already active. Only the café cup moves to the authored grip, eliminating duplicate procedural hands on the skinned body.
+- The outdoor wardrobe now resolves the existing blue, sage, mustard, and terracotta models from the player-facing outfit selections.
+- The realism target calls for one detailed original human first, covering head and hands, skin and eye materials, cloth, facial expressions, and stable walk, turn, and sit animation. Review at dialogue distance and walking distance before extending that character standard to residents and crowd levels. This checkpoint uses the existing character meshes.
+
+
 ## November 22, 2026 graphics pass
 
 - Continued from `16e5e17` with the rigged Blender characters and café drink flow. Café Roshan and nearby shops gained striped valances, timber window details, curtains and planted troughs. Homes gained woven rug borders, a tabletop bowl and framed wall art. Existing practical lights, colliders and interaction anchors were preserved.

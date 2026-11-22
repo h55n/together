@@ -5,6 +5,7 @@ import type { AvatarAppearance } from '../player/PlayerAvatar';
 export type AuthoredAvatarRig = {
   root: Group;
   partRoots: Group[];
+  headParts: Group[];
   clips: Record<string, THREE.AnimationClip>;
   bones: Map<string, THREE.Bone>;
   accessoryBones: Map<string, THREE.Bone>[];
@@ -33,7 +34,7 @@ const UNIFORM_KEYWORDS = ['barista', 'garden', 'delivery', 'market'];
 function outfitIdFor(appearance: AvatarAppearance): string {
   const explicit = appearance.outfitId ?? '';
   if (explicit.startsWith('outfit_')) return explicit;
-  switch (explicit) {
+  switch (explicit.replace(/^outdoor_/, '')) {
     case 'terracotta': return 'outfit_terracotta';
     case 'blue': return 'outfit_blue';
     case 'sage': return 'outfit_sage';
@@ -134,6 +135,7 @@ export async function loadAuthoredAvatar(source: AuthoredAvatarSource, appearanc
     return {
       root: bodyRoot,
       partRoots: [facePart, hairPart, outfitPart, ...accessoryParts],
+      headParts: [facePart, hairPart, ...accessoryParts],
       clips: clipRecord,
       bones,
       accessoryBones,

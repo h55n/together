@@ -4,6 +4,45 @@ import * as THREE from 'three';
 import { PlayerAvatar } from './PlayerAvatar';
 import { COASTAL_WATERLINE_Y, KAYAK_PLAYER_SUPPORT_Y, sampleAvatarMotion } from '@together/shared';
 
+test('authored avatars hide head pieces in first person and move only the cup to the authored grip', async () => {
+  const avatar = new PlayerAvatar();
+  const body = new THREE.Group();
+  const grip = new THREE.Bone();
+  grip.name = 'hand.L';
+  body.add(grip);
+  const face = new THREE.Group(), hair = new THREE.Group(), outfit = new THREE.Group();
+  for (const part of [face, hair, outfit]) {
+    const bone = new THREE.Bone();
+    bone.name = 'head';
+    part.add(bone);
+  }
+  const parts = new Map([['face_03', face], ['hair_04', hair], ['outfit_terracotta', outfit]]);
+  const cup = avatar.root.getObjectByName('avatar:prop:carried-drink')!;
+  const proceduralHand = cup.parent!;
+  try {
+    avatar.setFirstPerson(true);
+    const attached = await avatar.attachAuthored({
+      tryLoad: async id => parts.get(id) ?? null,
+      tryLoadWithClips: async () => ({ group: body, clips: [new THREE.AnimationClip('idle', 1, [])] }),
+    });
+    assert.equal(attached, true);
+    avatar.updateMotion(1 / 60, 'idle');
+    assert.equal(face.visible, false);
+    assert.equal(hair.visible, false);
+    assert.equal(outfit.visible, true);
+    assert.equal(cup.parent, grip);
+    assert.equal(grip.children.includes(proceduralHand), false);
+    avatar.setFirstPerson(false);
+    assert.equal(face.visible, true);
+    assert.equal(hair.visible, true);
+    avatar.updateMotion(1 / 60, 'wave');
+    assert.equal(cup.parent, proceduralHand);
+    assert.equal(face.visible, false);
+  } finally {
+    avatar.dispose();
+  }
+});
+
 test('kayak hands grip the paddle through strokes without stretching either arm', () => {
   for (const appearance of [{}, { height: 1.58, bodyWidthScale: 0.86 }, { height: 1.86, bodyWidthScale: 1.16 }]) {
     const avatar = new PlayerAvatar(appearance);

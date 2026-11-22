@@ -96,10 +96,7 @@ export class PlayerAvatar {
   private authored: AuthoredAvatarRig | null = null;
   private authoredMixer: THREE.AnimationMixer | null = null;
   private authoredAction: THREE.AnimationAction | null = null;
-  private handProxyRest: {
-    left: { parent: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion };
-    right: { parent: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion };
-  } | null = null;
+  private firstPerson = false;
 
   constructor(appearance: AvatarAppearance = {}) {
     this.outfitContext = appearance.outfitContext ?? inferOutfitContext(appearance.outfitId);
@@ -217,8 +214,11 @@ export class PlayerAvatar {
 
   setFirstPerson(firstPerson: boolean): void {
     this.head.visible = !firstPerson;
-    const headBone = this.authored?.bones.get('head');
-    if (headBone) headBone.scale.setScalar(firstPerson ? 0.001 : 1);
+    this.firstPerson = firstPerson;
+    const rig = this.authored;
+    if (rig?.root.visible) {
+      for (const part of rig.headParts) part.visible = !firstPerson;
+    }
   }
 
   setTransportMode(mode: 'on_foot' | 'bicycle' | 'scooter' | 'kayak' | 'auto_rickshaw'): void {
@@ -271,45 +271,21 @@ export class PlayerAvatar {
         object.receiveShadow = true;
       }
     });
-    const restOf = (proxy: THREE.Object3D) => ({
-      parent: proxy.parent ?? this.body,
-      position: proxy.position.clone(),
-      quaternion: proxy.quaternion.clone(),
-    });
-    this.handProxyRest = { left: restOf(this.hands.left), right: restOf(this.hands.right) };
-    const leftHandBone = rig.bones.get('hand.L');
-    const rightHandBone = rig.bones.get('hand.R');
-    if (leftHandBone && rightHandBone) {
-      leftHandBone.add(this.hands.left);
-      rightHandBone.add(this.hands.right);
-      this.hands.left.position.set(0, 0, 0);
-      this.hands.right.position.set(0, 0, 0);
-      this.hands.left.quaternion.identity();
-      this.hands.right.quaternion.identity();
-    }
-    this.body.visible = false;
+    this.setAuthoredMode(true);
   }
 
-  /** Shows or hides the authored rig, and routes the hand proxies between authored bones and the procedural arms. */
   private setAuthoredMode(active: boolean): void {
     const rig = this.authored;
     if (!rig) return;
     rig.root.visible = active;
     for (const part of rig.partRoots) part.visible = active;
-    this.body.visible = !active;
-    if (this.handProxyRest) {
-      for (const side of ['left', 'right'] as const) {
-        const rest = this.handProxyRest[side];
-        const proxy = this.hands[side];
-        const bone = rig.bones.get(side === 'left' ? 'hand.L' : 'hand.R');
-        const wantsParent = active && bone ? bone : rest.parent;
-        if (proxy.parent !== wantsParent && wantsParent) {
-          wantsParent.add(proxy);
-          proxy.position.copy(active && bone ? new THREE.Vector3() : rest.position);
-          proxy.quaternion.copy(active && bone ? new THREE.Quaternion() : rest.quaternion);
-        }
-      }
+    if (this.firstPerson) {
+      for (const part of rig.headParts) part.visible = false;
     }
+    this.body.visible = !active;
+    // The authored mesh already has hands. Move only the held cup between grips.
+    const grip = (active ? rig.bones.get('hand.L') : undefined) ?? this.hands.left;
+    if (this.carriedDrink.parent !== grip) grip.add(this.carriedDrink);
   }
 
   /** Plays the matching authored clip and copies the pose onto the accessory rigs. False when no clip exists. */

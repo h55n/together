@@ -37,6 +37,18 @@ function baseAppearance(overrides: Partial<AvatarAppearance>): AvatarAppearance 
 }
 
 describe('authored avatar loading', () => {
+  it.each(['blue', 'sage', 'mustard', 'terracotta'])('loads the selected outdoor wardrobe variant %s', async (variant) => {
+    const outfitId = `outfit_${variant}`;
+    const source = makeSource({
+      body_average: makePart('body_average'),
+      face_03: makePart('face_03'),
+      hair_04: makePart('hair_04'),
+      [outfitId]: makePart(outfitId),
+    });
+    const rig = await loadAuthoredAvatar(source, baseAppearance({ outfitId: `outdoor_${variant}` }));
+    expect(rig?.partRoots[2]?.name).toBe(outfitId);
+  });
+
   it('attaches optional facial hair and glasses parts when the appearance asks for them', async () => {
     const source = makeSource({
       body_average: makePart('body_average'),
