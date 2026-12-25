@@ -110,7 +110,10 @@ async function readNetworkSnapshot(locator: Locator): Promise<NetworkSnapshot> {
 
 
 test('Friends household sustains six real browser contexts with movement and reconnect', async ({ browser }) => {
-  test.setTimeout(240_000);
+  // Six software-rendered worlds on a GPU-less CI runner: the couple flow alone takes
+  // about 90s there, so the 240s budget expired mid-reconnect and the run was killed
+  // before it could say whether the flow itself is broken.
+  test.setTimeout(420_000);
   const contexts = [];
   const pages: Page[] = [];
   const runtimeErrors: string[] = [];
