@@ -1,0 +1,22 @@
+import { expect, type Page } from '@playwright/test';
+
+/**
+ * Render mode for the browser acceptance runs.
+ *
+ * The full render path is the default. A run opts into the light path by setting
+ * TOGETHER_E2E_LIGHT=1 (CI does this explicitly); the spec then navigates with
+ * `?render=light` and asserts the client reports that mode, so a report always says
+ * which path produced it. Presence, movement and reconnect assertions are untouched.
+ */
+export const lightRender = process.env.TOGETHER_E2E_LIGHT === '1';
+export const renderMode = lightRender ? 'light' : 'full';
+
+export function worldUrl(): string {
+  const params = new URLSearchParams({ renderer: 'webgl2', worldReview: '1' });
+  if (lightRender) params.set('render', 'light');
+  return `/?${params.toString()}`;
+}
+
+export async function expectRenderMode(page: Page): Promise<void> {
+  await expect(page.locator('html')).toHaveAttribute('data-render-mode', renderMode);
+}
