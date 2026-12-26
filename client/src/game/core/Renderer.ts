@@ -44,6 +44,7 @@ export class Renderer {
   readonly renderer: RuntimeRenderer;
   readonly info: RendererRuntimeInfo;
   private pixelRatioCap = 2;
+  private resolutionOverride: number | null = null;
   private resolutionScale = 1;
   private appliedPixelRatio = Number.NaN;
   private disposed = false;
@@ -178,6 +179,16 @@ export class Renderer {
 
   setResolutionScale(scale: number): void { this.setPixelRatioCap(this.pixelRatioCap, scale); }
 
+  /**
+   * Force the drawing-buffer resolution to a fixed ratio of the CSS size, ignoring device
+   * density and the pixel-ratio cap. Used by the acceptance scene profile, where the
+   * software renderer's cost is per-pixel; the canvas keeps its layout size.
+   */
+  setResolutionOverride(ratio: number | null): void {
+    this.resolutionOverride = ratio !== null && Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+    this.applyPixelRatio(window.devicePixelRatio);
+  }
+
   setShadowsEnabled(enabled: boolean): void {
     if (this.renderer.shadowMap.enabled === enabled) return;
     this.renderer.shadowMap.enabled = enabled;
@@ -250,7 +261,7 @@ export class Renderer {
 
   private applyPixelRatio(pixelRatio: number): void {
     const density = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
-    const next = Math.max(0.75, Math.min(density, this.pixelRatioCap) * this.resolutionScale);
+    const next = this.resolutionOverride ?? Math.max(0.75, Math.min(density, this.pixelRatioCap) * this.resolutionScale);
     if (Math.abs(next - this.appliedPixelRatio) < 0.001) return;
     this.appliedPixelRatio = next;
     this.renderer.setPixelRatio(next);

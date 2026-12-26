@@ -10,6 +10,10 @@ import { expect, type Page } from '@playwright/test';
  */
 export const lightRender = process.env.TOGETHER_E2E_LIGHT === '1';
 export const renderMode = lightRender ? 'light' : 'full';
+/** What the run actually exercised, for the test annotation and the report. */
+export const renderProfile = lightRender
+  ? 'light: quarter-resolution buffer, no shadows, no post effects, no near vegetation, residency 3 chunks'
+  : 'full: the default scene and render path';
 
 export function worldUrl(): string {
   const params = new URLSearchParams({ renderer: 'webgl2', worldReview: '1' });

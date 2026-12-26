@@ -223,7 +223,10 @@ export class GameEngine {
     if (options.renderMode === 'light') {
       renderer.setShadowsEnabled(false);
       renderer.setPostEffectsEnabled(false);
-      renderer.setPixelRatioCap(0.75);
+      // Software renderers pay per pixel and per triangle: draw the world at a quarter
+      // of the layout size and let the canvas scale it, which the acceptance run accepts
+      // because it asserts presence, movement and reconnect, not image quality.
+      renderer.setResolutionOverride(0.25);
     }
     let physics: PhysicsWorld;
     try { physics = await PhysicsWorld.create(options.signal); }
@@ -1190,14 +1193,14 @@ export class GameEngine {
     const light = this.renderModeSetting === 'light';
     const shadowsEnabled = light ? false : budget.shadowsEnabled;
     // Grass is nearly free on the CPU, so Low keeps a thinner meadow rather than bare lawns.
-    this.grassDensity = shadowsEnabled ? Math.min(1, budget.vegetationScale) : 0.35;
+    this.grassDensity = light ? 0 : shadowsEnabled ? Math.min(1, budget.vegetationScale) : 0.35;
     this.grass?.setDensity(this.grassDensity);
-    this.renderer.setPixelRatioCap(light ? 0.75 : budget.pixelRatioCap, light ? 0.75 : budget.resolutionScale);
+    this.renderer.setPixelRatioCap(budget.pixelRatioCap, budget.resolutionScale);
     this.renderer.setShadowsEnabled(shadowsEnabled);
     this.renderer.setPostEffectsEnabled(shadowsEnabled);
-    this.lighting.setShadowScale(budget.shadowScale);
-    this.worldStreamer.setVegetationScale(budget.vegetationScale);
-    this.worldStreamer.setResidencyRadiusChunks(budget.streamRadiusChunks);
+    this.lighting.setShadowScale(light ? 0 : budget.shadowScale);
+    this.worldStreamer.setVegetationScale(light ? 0 : budget.vegetationScale);
+    this.worldStreamer.setResidencyRadiusChunks(light ? 3 : budget.streamRadiusChunks);
   }
 
   private updateAutoRide(deltaSeconds: number): void {

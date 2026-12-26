@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectRenderMode, renderMode, worldUrl } from './renderMode';
+import { expectRenderMode, renderMode, renderProfile, worldUrl } from './renderMode';
 
 test('Couple household joins, chooses a home and replicates movement across two real browser contexts', async ({ browser }) => {
   test.setTimeout(120_000);
-  test.info().annotations.push({ type: 'render-mode', description: renderMode });
+  test.info().annotations.push({ type: 'render-mode', description: renderProfile });
   const hostContext = await browser.newContext();
   const guestContext = await browser.newContext();
   const host = await hostContext.newPage();
@@ -113,7 +113,7 @@ async function readNetworkSnapshot(locator: Locator): Promise<NetworkSnapshot> {
 
 
 test('Friends household sustains six real browser contexts with movement and reconnect', async ({ browser }) => {
-  test.info().annotations.push({ type: 'render-mode', description: renderMode });
+  test.info().annotations.push({ type: 'render-mode', description: renderProfile });
   // Six software-rendered worlds on a GPU-less CI runner: the couple flow alone takes
   // about 90s there, so the 240s budget expired mid-reconnect and the run was killed
   // before it could say whether the flow itself is broken.
