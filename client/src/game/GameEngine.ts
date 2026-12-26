@@ -211,7 +211,7 @@ export class GameEngine {
   }
 
   static async create(options: GameEngineOptions): Promise<GameEngine> {
-    const renderer = await Renderer.create(options.canvas, {
+    const renderer = options.renderMode === 'none' ? Renderer.createNull() : await Renderer.create(options.canvas, {
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.forceRendererBackend ? { forceBackend: options.forceRendererBackend } : {}),
       ...(options.recoverRenderer ? { recoverFromDeviceLoss: true } : {}),

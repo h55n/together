@@ -169,6 +169,8 @@ test('Friends household sustains six real browser contexts with movement and rec
       const enter = page.getByRole('button', { name: /Unlock the door · Enter Amaya Bay/ });
       await expect(enter).toBeVisible();
       await enter.click();
+      await expect(page.getByLabel('Amaya Bay 3D world')).toBeVisible();
+      await expect(page.locator('.world-loading')).toBeHidden({ timeout: 30_000 });
     }
 
     // Presence and movement are read from the authoritative network snapshot the client
@@ -193,10 +195,12 @@ test('Friends household sustains six real browser contexts with movement and rec
     }, { timeout: 15_000 }).toBe(true);
 
     await pages[4]!.reload({ waitUntil: 'networkidle' });
-    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 30_000 }).toBeLessThanOrEqual(4);
+    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 20_000 }).toBeLessThanOrEqual(4);
     const rejoinEnter = pages[4]!.getByRole('button', { name: /Unlock the door · Enter Amaya Bay/ });
     if (await rejoinEnter.isVisible().catch(() => false)) await rejoinEnter.click();
-    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 120_000 }).toBe(5);
+    await expect(pages[4]!.getByLabel('Amaya Bay 3D world')).toBeVisible();
+    await expect(pages[4]!.locator('.world-loading')).toBeHidden({ timeout: 30_000 });
+    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 30_000 }).toBe(5);
 
     if (runtimeErrors.length > 0) {
       throw new Error(`Six-player browser runtime errors:\n${runtimeErrors.join('\n---\n')}`);

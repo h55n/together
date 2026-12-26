@@ -1315,7 +1315,7 @@ export function GameCanvas({ networkSession, avatarConfig, propertyId, onPropert
           ...(avatarConfig ? { avatarConfig } : {}),
           ...(propertyId ? { propertyId } : {}),
           ...(forceRendererBackend ? { forceRendererBackend } : {}),
-          ...(renderMode === 'light' ? { renderMode } : {}),
+          ...(renderMode === 'full' ? {} : { renderMode }),
         });
 
         if (cancelled) {

@@ -61,6 +61,36 @@ export class Renderer {
     this.info = info;
   }
 
+  /**
+   * A renderer that draws nothing. Used only by the acceptance scene profile: the scene,
+   * physics and networking still run, so presence, movement and reconnect are exercised
+   * without paying for six software-rendered worlds.
+   */
+  static createNull(): Renderer {
+    const stub: RuntimeRenderer = {
+      info: { render: { calls: 0, triangles: 0 } },
+      shadowMap: { enabled: false },
+      outputColorSpace: THREE.SRGBColorSpace,
+      toneMapping: THREE.NoToneMapping,
+      toneMappingExposure: 1,
+      setPixelRatio: () => undefined,
+      setSize: () => undefined,
+      render: () => undefined,
+      dispose: () => undefined,
+    };
+    const info: RendererRuntimeInfo = {
+      requestedBackend: 'webgl2',
+      backend: 'webgl2',
+      webgl2Detected: false,
+      webgpuDetected: false,
+      universalRendererLoaded: false,
+      fallbackReason: 'renderer skipped by the acceptance scene profile',
+    };
+    const instance = new Renderer(stub, info);
+    instance.postEnabled = false;
+    return instance;
+  }
+
   static async create(canvas: HTMLCanvasElement, options: { forceBackend?: 'webgl2'; recoverFromDeviceLoss?: boolean; onDeviceLost?: () => void; signal?: AbortSignal } = {}): Promise<Renderer> {
     const signal = options.signal ?? new AbortController().signal;
     signal.throwIfAborted();
