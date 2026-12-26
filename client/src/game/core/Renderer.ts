@@ -44,6 +44,7 @@ export class Renderer {
   readonly renderer: RuntimeRenderer;
   readonly info: RendererRuntimeInfo;
   private pixelRatioCap = 2;
+  private resolutionOverride: number | null = null;
   private resolutionScale = 1;
   private appliedPixelRatio = Number.NaN;
   private disposed = false;
@@ -58,6 +59,36 @@ export class Renderer {
   private constructor(renderer: RuntimeRenderer, info: RendererRuntimeInfo) {
     this.renderer = renderer;
     this.info = info;
+  }
+
+  /**
+   * A renderer that draws nothing. Used only by the acceptance scene profile: the scene,
+   * physics and networking still run, so presence, movement and reconnect are exercised
+   * without paying for six software-rendered worlds.
+   */
+  static createNull(): Renderer {
+    const stub: RuntimeRenderer = {
+      info: { render: { calls: 0, triangles: 0 } },
+      shadowMap: { enabled: false },
+      outputColorSpace: THREE.SRGBColorSpace,
+      toneMapping: THREE.NoToneMapping,
+      toneMappingExposure: 1,
+      setPixelRatio: () => undefined,
+      setSize: () => undefined,
+      render: () => undefined,
+      dispose: () => undefined,
+    };
+    const info: RendererRuntimeInfo = {
+      requestedBackend: 'webgl2',
+      backend: 'webgl2',
+      webgl2Detected: false,
+      webgpuDetected: false,
+      universalRendererLoaded: false,
+      fallbackReason: 'renderer skipped by the acceptance scene profile',
+    };
+    const instance = new Renderer(stub, info);
+    instance.postEnabled = false;
+    return instance;
   }
 
   static async create(canvas: HTMLCanvasElement, options: { forceBackend?: 'webgl2'; recoverFromDeviceLoss?: boolean; onDeviceLost?: () => void; signal?: AbortSignal } = {}): Promise<Renderer> {
@@ -178,6 +209,16 @@ export class Renderer {
 
   setResolutionScale(scale: number): void { this.setPixelRatioCap(this.pixelRatioCap, scale); }
 
+  /**
+   * Force the drawing-buffer resolution to a fixed ratio of the CSS size, ignoring device
+   * density and the pixel-ratio cap. Used by the acceptance scene profile, where the
+   * software renderer's cost is per-pixel; the canvas keeps its layout size.
+   */
+  setResolutionOverride(ratio: number | null): void {
+    this.resolutionOverride = ratio !== null && Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+    this.applyPixelRatio(window.devicePixelRatio);
+  }
+
   setShadowsEnabled(enabled: boolean): void {
     if (this.renderer.shadowMap.enabled === enabled) return;
     this.renderer.shadowMap.enabled = enabled;
@@ -250,7 +291,7 @@ export class Renderer {
 
   private applyPixelRatio(pixelRatio: number): void {
     const density = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
-    const next = Math.max(0.75, Math.min(density, this.pixelRatioCap) * this.resolutionScale);
+    const next = this.resolutionOverride ?? Math.max(0.75, Math.min(density, this.pixelRatioCap) * this.resolutionScale);
     if (Math.abs(next - this.appliedPixelRatio) < 0.001) return;
     this.appliedPixelRatio = next;
     this.renderer.setPixelRatio(next);

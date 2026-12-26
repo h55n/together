@@ -17,7 +17,9 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 37 browser specs, several of them 1-4 minutes each on a software renderer;
+    # 20 minutes cancelled the run partway through the suite.
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,6 +58,10 @@ jobs:
         run: pnpm --filter @together/client exec playwright install --with-deps chromium
 
       - name: Browser E2E
+        # Acceptance runs on a software renderer: the multiplayer spec opts into the light
+        # render path and reports which path it used. The full path stays the default.
+        env:
+          TOGETHER_E2E_LIGHT: '1'
         run: pnpm test:e2e
 
       - name: Upload Playwright diagnostics

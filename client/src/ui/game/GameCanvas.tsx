@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { DEFAULT_GAME_SETTINGS, normalizeGameSettings, resolveStartupGameSettings, scoreMemoryCapture, shouldAutoCapture, type ActivityId, type ActivityStep, type AvatarConfig, type GameSettings, type HomeAction, type MicroActionStep, type JobId, type Placement2D, type RecipeStep, type StoryDefinition, type StoryTaskStateValue, type VoiceMode } from '@together/shared';
+import { resolveRenderMode } from '../../game/core/renderMode';
 import { GameEngine } from '../../game/GameEngine';
 import { useAmbientActivities } from './useAmbientActivities';
 import { advanceFirstSession, readFirstSession, type FirstSessionAction } from '../../game/core/FirstSession';
@@ -1270,6 +1271,9 @@ export function GameCanvas({ networkSession, avatarConfig, propertyId, onPropert
 
     const requestedRenderer = new URLSearchParams(window.location.search).get('renderer');
     const forceRendererBackend = compatibilityRenderer || requestedRenderer === 'webgl2' ? 'webgl2' as const : undefined;
+    const renderMode = resolveRenderMode(window.location.search);
+    // Published so an acceptance run can assert which render path actually ran.
+    document.documentElement.dataset.renderMode = renderMode;
 
     const createTask = engineCreateChainRef.current.then(async () => {
       // React StrictMode replays effects in development. Deferring creation onto this
@@ -1311,6 +1315,7 @@ export function GameCanvas({ networkSession, avatarConfig, propertyId, onPropert
           ...(avatarConfig ? { avatarConfig } : {}),
           ...(propertyId ? { propertyId } : {}),
           ...(forceRendererBackend ? { forceRendererBackend } : {}),
+          ...(renderMode === 'full' ? {} : { renderMode }),
         });
 
         if (cancelled) {

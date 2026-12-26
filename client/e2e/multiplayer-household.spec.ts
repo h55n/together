@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectRenderMode, renderProfile, worldUrl } from './renderMode';
 
 test('Couple household joins, chooses a home and replicates movement across two real browser contexts', async ({ browser }) => {
   test.setTimeout(120_000);
+  test.info().annotations.push({ type: 'render-mode', description: renderProfile });
   const hostContext = await browser.newContext();
   const guestContext = await browser.newContext();
   const host = await hostContext.newPage();
@@ -51,6 +53,7 @@ test('Couple household joins, chooses a home and replicates movement across two 
     await hostEnter.click();
     await expect(host.getByLabel('Amaya Bay 3D world')).toBeVisible();
     await expect(host.locator('.world-loading')).toBeHidden();
+    await expectRenderMode(host);
 
     const hostDebug = host.getByTestId('debug-overlay');
     const guestDebug = guest.getByTestId('debug-overlay');
@@ -80,7 +83,7 @@ async function enterIdentity(page: Page, displayName: string): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('together:game-settings', JSON.stringify({ quality: 'low', reducedMotion: true }));
   });
-  await page.goto('/?renderer=webgl2&worldReview=1', { waitUntil: 'networkidle' });
+  await page.goto(worldUrl(), { waitUntil: 'networkidle' });
   await page.getByLabel('Display name').fill(displayName);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'How will you arrive?' })).toBeVisible();
@@ -110,7 +113,11 @@ async function readNetworkSnapshot(locator: Locator): Promise<NetworkSnapshot> {
 
 
 test('Friends household sustains six real browser contexts with movement and reconnect', async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.info().annotations.push({ type: 'render-mode', description: renderProfile });
+  // Six software-rendered worlds on a GPU-less CI runner: the couple flow alone takes
+  // about 90s there, so the 240s budget expired mid-reconnect and the run was killed
+  // before it could say whether the flow itself is broken.
+  test.setTimeout(420_000);
   const contexts = [];
   const pages: Page[] = [];
   const runtimeErrors: string[] = [];
@@ -166,8 +173,12 @@ test('Friends household sustains six real browser contexts with movement and rec
       await expect(page.locator('.world-loading')).toBeHidden({ timeout: 30_000 });
     }
 
+    // Presence and movement are read from the authoritative network snapshot the client
+    // publishes, not from rendered frames. On CI's software renderer the world paints about
+    // once a second, so waiting on the renderer would measure the runner rather than the
+    // game; the socket traffic this asserts on is the same either way.
     const hostDebug = host.getByTestId('debug-overlay');
-    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 30_000 }).toBe(5);
+    await expect.poll(async () => (await readNetworkSnapshot(hostDebug)).remotePlayers.length, { timeout: 240_000 }).toBe(5);
 
     const before = await readNetworkSnapshot(hostDebug);
     const mover = pages[5]!;

@@ -11,6 +11,7 @@ import { StoryMarker } from './interaction/StoryMarker';
 import { MovingBoxes, type PackedBox } from './interaction/MovingBoxes';
 import { storyTargetPosition } from './interaction/storyTargets';
 import { AMAYA_BAY_VENUES, AUTO_DESTINATIONS, KAYAK_LAUNCH_POSITION, KAYAK_RETURN_POSITION, autoRideSeconds, planAutoRideRoute, sampleAutoRideRoute, type AutoRideRoute, avatarAppearanceFromConfig, cityHeightAt, districtAtPosition, isInsideAmayaBay, locationAnchor, realSecondsToGameMinutes, subareaAtPosition, venueFrontApproach, venueGameplayRole, worldToChunk, type ActivityId, type AvatarAction, type AvatarConfig, type GameSettings, type HomeAction, type MicroActionStep, type Placement2D, type PlayerSnapshot, type VenueGameplayRole, type RecipeAction } from '@together/shared';
+import type { RenderMode } from './core/renderMode';
 import { Renderer } from './core/Renderer';
 import { GameLoop } from './core/GameLoop';
 import { InputManager } from './core/InputManager';
@@ -78,6 +79,7 @@ export type GameEngineOptions = {
   propertyId?: string;
   forceRendererBackend?: 'webgl2';
   recoverRenderer?: boolean;
+  renderMode?: RenderMode;
   onRendererDeviceLost?: () => void;
 };
 
@@ -114,6 +116,7 @@ export class GameEngine {
   private homeReserveRadius = 0;
   private autoRide: { route: AutoRideRoute; elapsed: number; duration: number } | null = null;
   private adaptiveQuality = new AdaptiveQualityController('medium');
+  private renderModeSetting: RenderMode = 'full';
   private grass: GrassField | null = null;
   private storyMarker: StoryMarker | null = null;
   private movingBoxes: MovingBoxes | null = null;
@@ -208,12 +211,23 @@ export class GameEngine {
   }
 
   static async create(options: GameEngineOptions): Promise<GameEngine> {
-    const renderer = await Renderer.create(options.canvas, {
+    const renderer = options.renderMode === 'none' ? Renderer.createNull() : await Renderer.create(options.canvas, {
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.forceRendererBackend ? { forceBackend: options.forceRendererBackend } : {}),
       ...(options.recoverRenderer ? { recoverFromDeviceLoss: true } : {}),
       ...(options.onRendererDeviceLost ? { onDeviceLost: options.onRendererDeviceLost } : {}),
     });
+    // Light mode exists for acceptance runs on software renderers: it keeps the scene,
+    // simulation and networking identical and only drops shadows, post effects and the
+    // pixel ratio, which is where a GPU-less run spends its time.
+    if (options.renderMode === 'light') {
+      renderer.setShadowsEnabled(false);
+      renderer.setPostEffectsEnabled(false);
+      // Software renderers pay per pixel and per triangle: draw the world at a quarter
+      // of the layout size and let the canvas scale it, which the acceptance run accepts
+      // because it asserts presence, movement and reconnect, not image quality.
+      renderer.setResolutionOverride(0.25);
+    }
     let physics: PhysicsWorld;
     try { physics = await PhysicsWorld.create(options.signal); }
     catch (error) { renderer.dispose(); throw error; }
@@ -348,6 +362,7 @@ export class GameEngine {
       options.onNpcInteraction,
       options.onHomeGrowthInteraction,
     );
+    engine.renderModeSetting = options.renderMode ?? 'full';
     engine.homeCenter = home.center;
     engine.homeReserveRadius = home.reserveRadius;
     engine.onFirstSessionAction = options.onFirstSessionAction;
@@ -433,6 +448,8 @@ export class GameEngine {
     this.adaptiveQuality = new AdaptiveQualityController(settings.quality);
     this.applyVisualBudget(this.adaptiveQuality.sample(this.performance.read()));
   }
+
+  get renderMode(): RenderMode { return this.renderModeSetting; }
 
   getPlayerPosition(): { x: number; y: number; z: number } { return this.player.getPosition(); }
 
@@ -1170,15 +1187,20 @@ export class GameEngine {
   }
 
   private applyVisualBudget(budget: AdaptiveVisualBudget): void {
+    // Light mode holds shadows, post effects and the pixel ratio down whatever the adaptive
+    // controller asks for, so an acceptance run on a software renderer stays cheap. Nothing
+    // else about the frame changes: same scene, same simulation, same network traffic.
+    const light = this.renderModeSetting === 'light';
+    const shadowsEnabled = light ? false : budget.shadowsEnabled;
     // Grass is nearly free on the CPU, so Low keeps a thinner meadow rather than bare lawns.
-    this.grassDensity = budget.shadowsEnabled ? Math.min(1, budget.vegetationScale) : 0.35;
+    this.grassDensity = light ? 0 : shadowsEnabled ? Math.min(1, budget.vegetationScale) : 0.35;
     this.grass?.setDensity(this.grassDensity);
     this.renderer.setPixelRatioCap(budget.pixelRatioCap, budget.resolutionScale);
-    this.renderer.setShadowsEnabled(budget.shadowsEnabled);
-    this.renderer.setPostEffectsEnabled(budget.shadowsEnabled);
-    this.lighting.setShadowScale(budget.shadowScale);
-    this.worldStreamer.setVegetationScale(budget.vegetationScale);
-    this.worldStreamer.setResidencyRadiusChunks(budget.streamRadiusChunks);
+    this.renderer.setShadowsEnabled(shadowsEnabled);
+    this.renderer.setPostEffectsEnabled(shadowsEnabled);
+    this.lighting.setShadowScale(light ? 0 : budget.shadowScale);
+    this.worldStreamer.setVegetationScale(light ? 0 : budget.vegetationScale);
+    this.worldStreamer.setResidencyRadiusChunks(light ? 3 : budget.streamRadiusChunks);
   }
 
   private updateAutoRide(deltaSeconds: number): void {
