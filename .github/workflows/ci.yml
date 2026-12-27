@@ -56,24 +56,23 @@ jobs:
   browser-e2e:
     needs: verify
     runs-on: ubuntu-latest
-    # A smoke subset of the browser suite, not the whole thing. GitHub-hosted runners have
-    # no GPU, so the world renders at about 1 fps and most specs' UI waits time out: a shard
-    # of the full suite ran 11 specs in 32 minutes on 27 December, and 9 of them failed on
-    # expectation timeouts, with retries failing the same way. The full suite is the real
-    # check and is run locally on a machine with a GPU; see "Browser suite" in
-    # docs/VERIFICATION.md.
+    # A smoke subset of the browser suite, run in the acceptance profile that draws
+    # nothing. GitHub-hosted runners have no GPU, so the full render path runs the world at
+    # about 1 fps and every spec's UI wait times out: a shard of the full suite ran 11 specs
+    # in 32 minutes on 27 December and 9 failed on expectation timeouts, retries included.
+    # With TOGETHER_E2E_LIGHT=1 the specs that use `worldUrl()` navigate with `?render=none`,
+    # which builds the scene, runs physics and keeps the sockets (see client/e2e/renderMode.ts).
     #
     # The specs below are picked by what a regression in them would cost, not by how fast
-    # they run: a first WebGL2 frame with world geometry, arrival into a playable and
-    # resumable first day, two real browsers sharing one household, walk/jog/stop with no
-    # render errors, a job shift that resumes after reload without repeating payment, and a
-    # paid rental that survives a reload. The six-context soak in the household spec stays
-    # a local check for the same render-speed reason.
+    # they run: two real browsers sharing one household and replicating movement, walk/jog/
+    # stop without render errors, a job shift that resumes after reload without repeating
+    # payment, and a paid rental that survives a reload. Specs that assert the rendered
+    # image (world-visible, the art-review captures, the benchmarks, the weather visuals)
+    # cannot run without a GPU and stay in the local check, as does the six-context soak.
+    #
+    # The real check is the full suite on a machine with a GPU; see "Browser suite" in
+    # docs/VERIFICATION.md.
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -96,27 +95,22 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter @together/client exec playwright install --with-deps chromium
 
-      - name: Browser smoke (shard ${{ matrix.shard }} of 3)
-        # Acceptance runs on a software renderer: the multiplayer spec opts into the light
-        # render path and reports which path it used. The full path stays the default.
+      - name: Browser smoke
         env:
           TOGETHER_E2E_LIGHT: '1'
         run: >-
           pnpm --filter @together/client exec playwright test
-          e2e/world-visible.spec.ts
-          e2e/playtest-entry.spec.ts
           e2e/multiplayer-household.spec.ts
           e2e/world-motion-polish.spec.ts
           e2e/world-jobs.spec.ts
           e2e/world-rental-recovery.spec.ts
           --grep-invert "six real browser contexts"
-          --shard=${{ matrix.shard }}/3
 
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-smoke-${{ github.run_id }}-${{ matrix.shard }}
+          name: playwright-smoke-${{ github.run_id }}
           path: client/test-results
           if-no-files-found: ignore
           retention-days: 14

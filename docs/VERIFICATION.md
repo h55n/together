@@ -33,18 +33,20 @@ All steps above passed on the verified HEAD.
 
 ## Browser suite: what CI runs and what the real check is
 
-GitHub-hosted runners have no GPU, so the browser suite runs there against a software renderer where the world renders at about 1 fps. At that speed the specs' UI waits time out: on 27 December a single shard of the full suite ran 11 specs in 32 minutes and 9 of them failed on expectation timeouts, retries included, and the earlier single-job version never finished at all (13 of 37 specs started in 38 minutes before the job's cap). Sharding alone does not make the suite passable there.
+GitHub-hosted runners have no GPU, so the full render path runs the world at about 1 fps and the specs' UI waits time out there: on 27 December a shard of the full suite ran 11 specs in 32 minutes and 9 failed on expectation timeouts, retries included, and the earlier single-job version never finished at all (13 of 37 specs started in 38 minutes before the job's cap).
 
-CI runs a smoke subset, picked by what a regression in each would cost:
+The repository already has the answer to that: the acceptance profile with no renderer. `TOGETHER_E2E_LIGHT=1` makes a spec navigate with `?render=none`, which builds the scene, runs physics and keeps the sockets through a stub renderer that draws nothing (`client/e2e/renderMode.ts`). CI sets that variable, and the specs in the smoke set navigate through `worldUrl()` so the profile actually reaches them.
+
+CI runs this smoke subset, picked by what a regression in each would cost:
 
 | Spec | What a failure there means |
 |---|---|
-| `world-visible.spec.ts` | the first WebGL2 frame no longer contains world geometry, so the client renders nothing |
-| `playtest-entry.spec.ts` | arrival no longer leads into a playable, resumable first day |
 | `multiplayer-household.spec.ts` | two real browsers no longer share one household and replicate movement; the six-context soak is excluded and stays local |
-| `world-motion-polish.spec.ts` | walking, jogging and stopping no longer render cleanly |
+| `world-motion-polish.spec.ts` | walking, jogging and stopping no longer work, or the world starts logging render errors |
 | `world-jobs.spec.ts` | a shift no longer resumes after reload, or a lost reply repeats progress or payment |
-| `world-rental-recovery.spec.ts` | a paid rental no longer survives a reload |
+| `world-rental-recovery.spec.ts` | a paid rental no longer survives a reload, or its first acknowledgement no longer carries forward |
+
+Specs that assert the rendered image (`world-visible`, the art-review captures, the benchmarks, the weather visuals) cannot pass without a GPU, so they stay in the local check rather than being weakened to fit CI.
 
 The real check is the full suite, run locally on a machine with a GPU:
 
