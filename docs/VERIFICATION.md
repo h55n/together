@@ -31,6 +31,32 @@ pnpm test:e2e
 
 All steps above passed on the verified HEAD.
 
+## Browser suite: what CI runs and what the real check is
+
+GitHub-hosted runners have no GPU, so the browser suite runs there against a software renderer where the world renders at about 1 fps. At that speed the specs' UI waits time out: on 27 December a single shard of the full suite ran 11 specs in 32 minutes and 9 of them failed on expectation timeouts, retries included, and the earlier single-job version never finished at all (13 of 37 specs started in 38 minutes before the job's cap). Sharding alone does not make the suite passable there.
+
+CI runs a smoke subset, picked by what a regression in each would cost:
+
+| Spec | What a failure there means |
+|---|---|
+| `world-visible.spec.ts` | the first WebGL2 frame no longer contains world geometry, so the client renders nothing |
+| `playtest-entry.spec.ts` | arrival no longer leads into a playable, resumable first day |
+| `multiplayer-household.spec.ts` | two real browsers no longer share one household and replicate movement; the six-context soak is excluded and stays local |
+| `world-motion-polish.spec.ts` | walking, jogging and stopping no longer render cleanly |
+| `world-jobs.spec.ts` | a shift no longer resumes after reload, or a lost reply repeats progress or payment |
+| `world-rental-recovery.spec.ts` | a paid rental no longer survives a reload |
+
+The real check is the full suite, run locally on a machine with a GPU:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm --filter @together/client exec playwright install --with-deps chromium
+pnpm test:e2e
+```
+
+Record that run here when it is part of a release check. Bringing the full coverage back into CI means a GPU runner, which is a spend decision rather than a configuration change.
+
 ## Browser/runtime evidence
 
 The Playwright gate boots the real client and server with documented local-development auth and runs three Chromium acceptance tests. It enters solo Amaya Bay through the player-facing onboarding flow, waits for a playable engine, rejects browser runtime errors, samples the rendered canvas to reject an empty/flat frame, verifies W changes the live Rapier player position, and verifies V switches first-person → third-person.
