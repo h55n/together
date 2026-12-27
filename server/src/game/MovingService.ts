@@ -84,7 +84,12 @@ export class MovingService {
       this.assertExisting(existing, householdId, userId);
       return { household, transaction: existing };
     }
-    const plan = completeMovingPlan(this.plan(household));
+    const approved = this.plan(household);
+    // A replay of the same commit with a different idempotency key reaches a plan
+    // that is already 'moved'; completeMovingPlan's "not ready" reads as if the
+    // vote were still open, so say what actually happened before anything is charged.
+    if (approved.status === 'moved') throw new Error('This household has already moved to that property');
+    const plan = completeMovingPlan(approved);
     const target = starterPropertyById(plan.targetPropertyId);
     if (!target) throw new Error('Moving target no longer exists');
     const movingCost = 1_200 + target.starterCost;
