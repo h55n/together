@@ -58,6 +58,12 @@ pnpm test:e2e
 
 Record that run here when it is part of a release check. Bringing the full coverage back into CI means a GPU runner, which is a spend decision rather than a configuration change.
 
+## Container candidate: a gate that had never run
+
+`container-candidate` builds the server and web images without deployment credentials and then checks what the packaged server can actually do. Until 27 December it had never executed. Every run since October stopped in `verify`, and a job that needs `verify` is skipped rather than failed, so the step's correctness was never tested and its silence was read as success.
+
+The first time it ran, it failed on its own working directory, not on the image. The check imported `@together/shared` from `/app`, but pnpm installs the workspace links in `/app/server/node_modules`, so the bare import threw `ERR_MODULE_NOT_FOUND` while the server's own imports resolved normally. It now runs from `/app/server`, which is how the container's `CMD` resolves its packages at startup. Two lessons worth keeping: a skipped job is not a passing job, and a check that has never failed has not been shown to work.
+
 ## Browser/runtime evidence
 
 The Playwright gate boots the real client and server with documented local-development auth and runs three Chromium acceptance tests. It enters solo Amaya Bay through the player-facing onboarding flow, waits for a playable engine, rejects browser runtime errors, samples the rendered canvas to reject an empty/flat frame, verifies W changes the live Rapier player position, and verifies V switches first-person → third-person.
