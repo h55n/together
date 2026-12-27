@@ -65,10 +65,12 @@ jobs:
     #
     # The specs below are picked by what a regression in them would cost, not by how fast
     # they run: two real browsers sharing one household and replicating movement, walk/jog/
-    # stop without render errors, a job shift that resumes after reload without repeating
-    # payment, and a paid rental that survives a reload. Specs that assert the rendered
-    # image (world-visible, the art-review captures, the benchmarks, the weather visuals)
-    # cannot run without a GPU and stay in the local check, as does the six-context soak.
+    # stop without render errors, and a rental whose lost reply is reconciled after reload.
+    # Two kinds of test stay in the local check because they need the render loop: the ones
+    # that assert the rendered image (world-visible, the art-review captures, the benchmarks,
+    # the weather visuals) and the ones that wait for a proximity prompt to appear as the
+    # player stands somewhere (the six-context soak, the checked-out kayak and the venue
+    # jobs), which do not reach that state without frames being drawn.
     #
     # The real check is the full suite on a machine with a GPU; see "Browser suite" in
     # docs/VERIFICATION.md.
@@ -102,9 +104,8 @@ jobs:
           pnpm --filter @together/client exec playwright test
           e2e/multiplayer-household.spec.ts
           e2e/world-motion-polish.spec.ts
-          e2e/world-jobs.spec.ts
           e2e/world-rental-recovery.spec.ts
-          --grep-invert "six real browser contexts"
+          --grep-invert "six real browser contexts|checked-out kayak"
 
       - name: Upload Playwright diagnostics
         if: always()

@@ -43,10 +43,9 @@ CI runs this smoke subset, picked by what a regression in each would cost:
 |---|---|
 | `multiplayer-household.spec.ts` | two real browsers no longer share one household and replicate movement; the six-context soak is excluded and stays local |
 | `world-motion-polish.spec.ts` | walking, jogging and stopping no longer work, or the world starts logging render errors |
-| `world-jobs.spec.ts` | a shift no longer resumes after reload, or a lost reply repeats progress or payment |
-| `world-rental-recovery.spec.ts` | a paid rental no longer survives a reload, or its first acknowledgement no longer carries forward |
+| `world-rental-recovery.spec.ts` | a lost reply to a rental is no longer reconciled after a reload (the checked-out kayak leg is excluded and stays local) |
 
-Specs that assert the rendered image (`world-visible`, the art-review captures, the benchmarks, the weather visuals) cannot pass without a GPU, so they stay in the local check rather than being weakened to fit CI.
+Two kinds of test stay in the local check because they need frames to be drawn: the ones that assert the rendered image (`world-visible`, the art-review captures, the benchmarks, the weather visuals), and the ones that wait for a proximity prompt to appear as the player stands somewhere (the six-context soak, the checked-out kayak leg, and `world-jobs`). They are excluded rather than weakened to fit CI.
 
 The real check is the full suite, run locally on a machine with a GPU:
 
