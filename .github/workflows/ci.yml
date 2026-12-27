@@ -17,8 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    # 37 browser specs, several of them 1-4 minutes each on a software renderer;
-    # 20 minutes cancelled the run partway through the suite.
+    # Code checks only. The browser suite is the browser-e2e job below, sharded.
     timeout-minutes: 40
     steps:
       - name: Checkout
@@ -54,27 +53,58 @@ jobs:
       - name: Build
         run: pnpm build
 
+  browser-e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    # The suite is serial by design (workers: 1) and does not fit in one job: six runs
+    # of the single-job version were killed at the 40 minute cap, each having started
+    # 13 of 37 specs, about 2.9 minutes a spec, so the whole suite needs about 110
+    # minutes. Three shards run about 13 specs each in parallel, inside 60 minutes.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
       - name: Install Playwright Chromium
         run: pnpm --filter @together/client exec playwright install --with-deps chromium
 
-      - name: Browser E2E
+      - name: Browser E2E (shard ${{ matrix.shard }} of 3)
         # Acceptance runs on a software renderer: the multiplayer spec opts into the light
         # render path and reports which path it used. The full path stays the default.
         env:
           TOGETHER_E2E_LIGHT: '1'
-        run: pnpm test:e2e
+        run: pnpm --filter @together/client exec playwright test --shard=${{ matrix.shard }}/3
 
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-diagnostics-${{ github.run_id }}
+          name: playwright-diagnostics-${{ github.run_id }}-${{ matrix.shard }}
           path: client/test-results
           if-no-files-found: ignore
           retention-days: 14
 
   container-candidate:
-    needs: verify
+    needs: [verify, browser-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
