@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { AMAYA_BAY_VENUES, jobForVenue, venueFrontApproach } from '@together/shared';
+import { worldUrl } from './renderMode';
 
 test('all venue jobs finish, a shift resumes after reload, and lost replies do not repeat progress or payment', async ({ page }) => {
   test.setTimeout(360_000);
@@ -22,7 +23,7 @@ test('all venue jobs finish, a shift resumes after reload, and lost replies do n
     }
     await route.fulfill({ response });
   });
-  await page.goto('/?renderer=webgl2&worldReview=1');
+  await page.goto(worldUrl());
   await page.getByLabel('Display name').fill('Job reviewer');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Explore Amaya Bay solo' }).click();

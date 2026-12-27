@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { worldUrl } from './renderMode';
 import type { ActivitySessionView } from '../src/ui/game/ActivityPanel';
 
 export const rentalSites = {
@@ -27,7 +28,7 @@ export function observeRentalSessions(page: Page) {
 
 export async function enterRentalWorld(page: Page, name: string) {
   await page.addInitScript(() => localStorage.setItem('together:game-settings', JSON.stringify({ quality: 'low', reducedMotion: true })));
-  await page.goto('/?renderer=webgl2&worldReview=1');
+  await page.goto(worldUrl());
   await page.getByLabel('Display name').fill(name);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Explore Amaya Bay solo', exact: true }).click();

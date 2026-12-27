@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { worldUrl } from './renderMode';
 
 test('third-person walk, jog and stop retain normal movement and render without errors', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/?renderer=webgl2&worldReview=1');
+  await page.goto(worldUrl());
   await page.getByLabel('Display name').fill('Motion reviewer');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Explore Amaya Bay solo' }).click();

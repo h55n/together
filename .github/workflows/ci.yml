@@ -17,8 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    # 37 browser specs, several of them 1-4 minutes each on a software renderer;
-    # 20 minutes cancelled the run partway through the suite.
+    # Code checks only. The browser suite is the browser-e2e job below, sharded.
     timeout-minutes: 40
     steps:
       - name: Checkout
@@ -54,27 +53,71 @@ jobs:
       - name: Build
         run: pnpm build
 
+  browser-e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    # A smoke subset of the browser suite, run in the acceptance profile that draws
+    # nothing. GitHub-hosted runners have no GPU, so the full render path runs the world at
+    # about 1 fps and every spec's UI wait times out: a shard of the full suite ran 11 specs
+    # in 32 minutes on 27 December and 9 failed on expectation timeouts, retries included.
+    # With TOGETHER_E2E_LIGHT=1 the specs that use `worldUrl()` navigate with `?render=none`,
+    # which builds the scene, runs physics and keeps the sockets (see client/e2e/renderMode.ts).
+    #
+    # The specs below are picked by what a regression in them would cost, not by how fast
+    # they run: two real browsers sharing one household and replicating movement, walk/jog/
+    # stop without render errors, and a rental whose lost reply is reconciled after reload.
+    # Two kinds of test stay in the local check because they need the render loop: the ones
+    # that assert the rendered image (world-visible, the art-review captures, the benchmarks,
+    # the weather visuals) and the ones that wait for a proximity prompt to appear as the
+    # player stands somewhere (the six-context soak, the checked-out kayak and the venue
+    # jobs), which do not reach that state without frames being drawn.
+    #
+    # The real check is the full suite on a machine with a GPU; see "Browser suite" in
+    # docs/VERIFICATION.md.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
       - name: Install Playwright Chromium
         run: pnpm --filter @together/client exec playwright install --with-deps chromium
 
-      - name: Browser E2E
-        # Acceptance runs on a software renderer: the multiplayer spec opts into the light
-        # render path and reports which path it used. The full path stays the default.
+      - name: Browser smoke
         env:
           TOGETHER_E2E_LIGHT: '1'
-        run: pnpm test:e2e
+        run: >-
+          pnpm --filter @together/client exec playwright test
+          e2e/multiplayer-household.spec.ts
+          e2e/world-motion-polish.spec.ts
+          e2e/world-rental-recovery.spec.ts
+          --grep-invert "six real browser contexts|checked-out kayak"
 
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-diagnostics-${{ github.run_id }}
+          name: playwright-smoke-${{ github.run_id }}
           path: client/test-results
           if-no-files-found: ignore
           retention-days: 14
 
   container-candidate:
-    needs: verify
+    needs: [verify, browser-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -87,9 +130,16 @@ jobs:
       - name: Build server and web candidates without deployment credentials
         run: docker compose --env-file deploy/.env.production.example -f deploy/compose.yaml build server web
 
+      # This check had never executed before 27 December: every run since October stopped
+      # in `verify`, so `container-candidate` was always skipped and its steps were never
+      # proven. The first time it ran it failed on its own working directory rather than on
+      # the image: the eval script ran from /app, where there is no link to @together/shared
+      # (pnpm puts the workspace links in /app/server/node_modules), so the bare import threw
+      # ERR_MODULE_NOT_FOUND while the server's own imports resolved fine. Running the check
+      # from /app/server resolves the packages the way the container's CMD does at startup.
       - name: Verify packaged server dependencies and migrations
         run: |
-          docker run --rm together-server:candidate node --input-type=module -e "await import('./server/dist/app.js'); await import('@together/shared'); await import('@together/content'); const fs = await import('node:fs'); if (!fs.existsSync('server/dist/db/migrate.js') || fs.readdirSync('server/dist/db/migrations').filter(name => name.endsWith('.sql')).length === 0) process.exit(1);"
+          docker run --rm -w /app/server together-server:candidate node --input-type=module -e "await import('./dist/app.js'); await import('@together/shared'); await import('@together/content'); const fs = await import('node:fs'); if (!fs.existsSync('dist/db/migrate.js') || fs.readdirSync('dist/db/migrations').filter(name => name.endsWith('.sql')).length === 0) process.exit(1);"
 
       - name: Validate packaged HTTPS and proxy configuration
         run: docker run --rm -e SITE_DOMAIN=game.example.com -e TLS_EMAIL=ops@example.com together-web:candidate caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
