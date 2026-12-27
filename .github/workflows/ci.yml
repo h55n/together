@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches:
+      - main
       - build/amaya-bay-v1
       - fix/**
   pull_request:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    # Code checks only. The browser suite is the browser-e2e job below, sharded.
+    # Code checks only. The browser suite is the browser-e2e job below.
     timeout-minutes: 40
     steps:
       - name: Checkout
